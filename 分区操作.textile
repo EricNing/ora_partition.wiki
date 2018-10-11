@@ -32,24 +32,26 @@ alter table H3C_NETWORK_INTERFACE_HIS rename partition H3C_INTERFACE_20181012_1 
 **合并分区**
 alter table H3C_NETWORK_INTERFACE_HIS merge partitions H3C_INTERFACE_20181008,H3C_INTERFACE_20181009 into partition H3C_INTERFACE_20181009;
 
---拆分分区
--- spilt partition 分区名 at(这里是一个临界区，比如：TO_DATE('2018-10-08','YYYY-MM-DD')就是说小于TO_DATE('2018-10-08','YYYY-MM-DD')的放在H3C_INTERFACE_20181009，而大于TO_DATE('2018-10-08','YYYY-MM-DD'的放在H3C_INTERFACE_20181009中)
+拆分分区
+spilt partition 分区名 at(这里是一个临界区，比如：TO_DATE('2018-10-08','YYYY-MM-DD')就是说小于TO_DATE('2018-10-08','YYYY-MM-DD')的放在H3C_INTERFACE_20181009，而大于TO_DATE('2018-10-08','YYYY-MM-DD'的放在H3C_INTERFACE_20181009中)
 alter table H3C_NETWORK_INTERFACE_HIS split partition H3C_INTERFACE_20181009 at (TO_DATE('2018-10-08','YYYY-MM-DD')) into (Partition H3C_INTERFACE_20181008, Partition H3C_INTERFACE_20181009);
 
---删除分区
+删除分区
 alter table H3C_NETWORK_INTERFACE_HIS drop partition H3C_INTERFACE_20181008;
 
---查询分区
+查询分区
 select * from user_tab_partitions where table_name=upper('H3C_NETWORK_INTERFACE_HIS');
 
---清空分区数据
+清空分区数据
 ALTER TABLE H3C_NETWORK_INTERFACE_HIS TRUNCATE PARTITION H3C_INTERFACE_20181008;
 
---修改分区所属表空间
+修改分区所属表空间
 alter table ptest_itv move partition PTEST_ITV_20180701 tablespace h3c_data;
+alter table xxx set store in 
+alter table modify default attributes tablespace...
 
 
--- 创建interval间隔分区，自动维护分区
+创建interval间隔分区，自动维护分区
 drop table ptest_itv;
 create table ptest_itv(
 id number,
@@ -66,11 +68,6 @@ partition ptest_itv_20180701 values less than (to_date('2018-08-01','yyyy-mm-dd'
 3.设置store in, 设置预定义分区表空间，则预定义分区和扩展分区均会使用STORE IN中定义分区。 
 4.STORE IN参数的作用域就是扩展分区，预定义分区需要明确写出表空间，否则使用的使用户默认表空间。
 
--- 修改分区表所属表空间
-alter table xxx set store in 
-alter table modify default attributes tablespace...
-
-
 begin
   for i in 1..10 loop
     insert into ptest_itv values(i,add_months(to_date('2018-06-01','yyyy-mm-dd'),i));
@@ -82,13 +79,14 @@ select * from ptest_itv;
 select * from user_tab_partitions where table_name=upper('ptest_itv');
 select * from user_part_tables where table_name=upper('ptest_itv');
 
---全局分区索引
+全局分区索引
 global
 
---本地分区索引
---local索引的分区维护完全依赖于其索引所在表，即和分区表的分区保持一致
+本地分区索引
+local索引的分区维护完全依赖于其索引所在表，即和分区表的分区保持一致
 create index idx_ptest_itv on ptest_itv(clock) local;
---查询分区索引
+
+查询分区索引
 select * from user_ind_partitions where index_name=upper('idx_ptest_itv');
 select * from user_part_indexes where index_name=upper('idx_ptest_itv');
 
